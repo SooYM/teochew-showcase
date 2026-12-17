@@ -15,6 +15,7 @@ use TeochewShowcase\Auth\SessionAuth;
 use TeochewShowcase\Config\AppConfig;
 use TeochewShowcase\Controllers\AuthController;
 use TeochewShowcase\Controllers\BoothController;
+use TeochewShowcase\Controllers\ChatController;
 use TeochewShowcase\Controllers\EventController;
 use TeochewShowcase\Controllers\GalleryController;
 use TeochewShowcase\Database\Connection;
@@ -26,11 +27,11 @@ use TeochewShowcase\Repositories\EventRepository;
 use TeochewShowcase\Repositories\GalleryRepository;
 use TeochewShowcase\Services\FaceRecognitionService;
 use TeochewShowcase\Services\FileStorageService;
+use TeochewShowcase\Services\RagChatService;
 
 $rootDir = dirname(__DIR__);
 $request = new Request();
 
-// Serve SPA shell for non-API routes
 if (!str_starts_with($request->path, '/api')) {
     $appHtml = __DIR__ . '/app.html';
     if (is_file($appHtml)) {
@@ -52,7 +53,6 @@ try {
     $method = $request->method;
     $path = $request->path;
 
-    // Health check
     if ($method === 'GET' && $path === '/api/health') {
         $pdo->query('SELECT 1');
         Response::json([
@@ -63,7 +63,6 @@ try {
         ]);
     }
 
-    // Auth / Session
     $authCtrl = new AuthController($auth, new AdminUserRepository($pdo));
     if ($method === 'GET' && $path === '/api/session') {
         $authCtrl->session();
@@ -75,7 +74,6 @@ try {
         $authCtrl->logout($request);
     }
 
-    // Module 1: Virtual Exhibition & Showcasing Booth
     $boothCtrl = new BoothController(new BoothRepository($pdo), $auth);
     if ($method === 'GET' && $path === '/api/booths') {
         $boothCtrl->index($request);
@@ -90,7 +88,6 @@ try {
         $boothCtrl->delete($request, (int)$m[1]);
     }
 
-    // Module 2: Event Introduction & Information
     $eventCtrl = new EventController(new EventRepository($pdo), $auth);
     if ($method === 'GET' && $path === '/api/events') {
         $eventCtrl->index($request);
@@ -105,7 +102,6 @@ try {
         $eventCtrl->delete($request, (int)$m[1]);
     }
 
-    // Module 3: Photo Gallery & Facial Clustering
     $galleryCtrl = new GalleryController(
         new GalleryRepository($pdo),
         new FaceRecognitionService(),
@@ -129,6 +125,16 @@ try {
     }
     if ($method === 'PATCH' && preg_match('#^/api/gallery/clusters/(\d+)$#', $path, $m)) {
         $galleryCtrl->renameCluster($request, (int)$m[1]);
+    }
+
+    $chatCtrl = new ChatController(
+        new RagChatService($pdo, new BoothRepository($pdo), new EventRepository($pdo), new GalleryRepository($pdo))
+    );
+    if ($method === 'POST' && $path === '/api/chat') {
+        $chatCtrl->ask($request);
+    }
+    if ($method === 'GET' && $path === '/api/chat/history') {
+        $chatCtrl->history($request);
     }
 
     Response::error('Endpoint not found.', 404, 'not_found');

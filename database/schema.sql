@@ -169,3 +169,14 @@ CREATE TABLE IF NOT EXISTS gallery_photo_faces (
     INDEX idx_face_photo (photo_id),
     INDEX idx_face_cluster (cluster_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    session_id VARCHAR(64) NOT NULL,
+    lang ENUM('zh', 'en') NOT NULL DEFAULT 'zh',
+    question TEXT NOT NULL,
+    answer TEXT NOT NULL,
+    sources_json TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_chat_session_created (session_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

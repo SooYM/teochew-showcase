@@ -118,4 +118,4 @@ if ($dbState -eq 'stopped') {
 
 Write-Lifecycle 'starting' 'web' $WebPort 'Starting Teochew Showcase PHP built-in server.'
 Write-Output "Teochew Showcase: http://127.0.0.1:$WebPort (DB 127.0.0.1:$DbPort) - Ctrl+C stops the web server."
-& $Php -d display_errors=0 -d log_errors=1 -S "127.0.0.1:$WebPort" -t (Join-Path $ProjectRoot 'public') (Join-Path $ProjectRoot 'public\index.php')
+& $Php -d display_errors=0 -d log_errors=1 -S "127.0.0.1:$WebPort" -t (Join-Path $ProjectRoot 'public') (Join-Path $ProjectRoot 'public\app.php')

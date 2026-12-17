@@ -134,4 +134,18 @@ export const api = {
 
   deletePhoto: (photoId: number) =>
     requestJson<{ ok: true }>(`/api/gallery/photos/${photoId}`, { method: 'DELETE' }),
+
+  // AI RAG Chatbot
+  askChat: (question: string, lang: 'zh' | 'en', session_id: string) =>
+    requestJson<{ ok: true; answer: string; sources: string[]; blocked: boolean }>('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, lang, session_id }),
+    }),
+
+  getChatHistory: (session_id: string) =>
+    requestJson<{
+      ok: true;
+      messages: Array<{ id: number; question: string; answer: string; sources: string[]; created_at: string }>;
+    }>(`/api/chat/history?session_id=${encodeURIComponent(session_id)}`),
 };
