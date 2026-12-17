@@ -1,0 +1,13 @@
+.env
+data/
+storage/uploads/photos/*
+!storage/uploads/photos/.gitkeep
+storage/uploads/booths/*
+!storage/uploads/booths/.gitkeep
+storage/logs/*
+!storage/logs/.gitkeep
+work/
+frontend/node_modules/
+frontend/dist/
+public/assets/
+public/app.html
