@@ -278,7 +278,7 @@ export function AppHeader({ currentPath, onNavigate, onOpenGuide }: AppHeaderPro
         {/* Left: Official 马潮联会 + 主办单位 雪隆潮州会馆 logos + Title */}
         <button
           type="button"
-          onClick={() => navClick('/events')}
+          onClick={() => navClick('/')}
           className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-[12px] text-left transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)] sm:gap-2.5"
           style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: '2px' }}
         >
@@ -310,13 +310,24 @@ export function AppHeader({ currentPath, onNavigate, onOpenGuide }: AppHeaderPro
 
         {/* Desktop Nav & Utility Controls (unified 44px height, zero right-edge overflow) */}
         <div className="hidden min-w-0 shrink-0 items-center gap-1.5 xl:flex 2xl:gap-2">
-          {/* Primary 3-Module Route Pills */}
+          {/* Primary Route Pills (Homepage + 3 Showcase Modules) */}
           <nav className="flex items-center gap-1 2xl:gap-1.5" aria-label="Main navigation">
             <button
               type="button"
+              onClick={() => navClick('/')}
+              aria-current={isActive('/') ? 'page' : undefined}
+              className={`tc-btn tc-btn-sm min-h-[44px] !px-2.5 2xl:!px-3.5 ${isActive('/') ? 'tc-btn-primary' : 'tc-btn-secondary'}`}
+            >
+              <FileText className="h-4 w-4 shrink-0" />
+              <span className="leading-none 2xl:hidden">{t('首页', 'Home')}</span>
+              <span className="hidden leading-none 2xl:inline">{t('大会首页', 'Home')}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => navClick('/events')}
-              aria-current={isActive('/events') || isActive('/') ? 'page' : undefined}
-              className={`tc-btn tc-btn-sm min-h-[44px] !px-2.5 2xl:!px-3.5 ${isActive('/events') || isActive('/') ? 'tc-btn-primary' : 'tc-btn-secondary'}`}
+              aria-current={isActive('/events') ? 'page' : undefined}
+              className={`tc-btn tc-btn-sm min-h-[44px] !px-2.5 2xl:!px-3.5 ${isActive('/events') ? 'tc-btn-primary' : 'tc-btn-secondary'}`}
             >
               <Calendar className="h-4 w-4 shrink-0" />
               <span className="leading-none 2xl:hidden">{t('日程', 'Events')}</span>
@@ -472,8 +483,16 @@ export function AppHeader({ currentPath, onNavigate, onOpenGuide }: AppHeaderPro
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
+              onClick={() => navClick('/')}
+              className={`tc-btn tc-btn-sm min-h-[44px] ${isActive('/') ? 'tc-btn-primary' : 'tc-btn-secondary'}`}
+            >
+              <FileText className="h-4 w-4" />
+              {t('大会首页', 'Home')}
+            </button>
+            <button
+              type="button"
               onClick={() => navClick('/events')}
-              className={`tc-btn tc-btn-sm min-h-[44px] ${isActive('/events') || isActive('/') ? 'tc-btn-primary' : 'tc-btn-secondary'}`}
+              className={`tc-btn tc-btn-sm min-h-[44px] ${isActive('/events') ? 'tc-btn-primary' : 'tc-btn-secondary'}`}
             >
               <Calendar className="h-4 w-4" />
               {t('活动日程', 'Events')}

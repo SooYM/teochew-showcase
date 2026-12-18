@@ -236,7 +236,7 @@ final class AdminController
      */
     public function saveSiteCopy(Request $request): never
     {
-        $user = $this->requireAdmin(false);
+        $user = $this->auth->currentUser();
         $this->requireCsrf($request);
         $key = trim((string)$request->input('key', ''));
         $value = trim((string)$request->input('value', ''));
@@ -256,7 +256,7 @@ final class AdminController
         if (mb_strlen($value) > 4000) {
             Response::error('文案长度不能超过 4000 字符', 422);
         }
-        $this->settingsRepo->saveMany([$key => $value], (int)$user['id']);
+        $this->settingsRepo->saveMany([$key => $value], $user !== null ? (int)$user['id'] : null);
         $all = $this->settingsRepo->all();
         unset($all['llm_api_key'], $all['google_client_secret'], $all['facebook_app_secret']);
         Response::json(['ok' => true, 'key' => $key, 'value' => $value, 'settings' => $all]);

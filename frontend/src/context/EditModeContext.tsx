@@ -2,7 +2,6 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { createPortal } from 'react-dom';
 import { Check, Edit3, X } from 'lucide-react';
 import { apiPostJson } from '../services/api';
-import { useAuth } from './AuthContext';
 
 interface EditModeContextValue {
   canEdit: boolean;
@@ -35,8 +34,7 @@ export function EditModeProvider({
   onSettingsUpdated,
   children,
 }: EditModeProviderProps) {
-  const { user: staff } = useAuth();
-  const canEdit = staff !== null && ['superadmin', 'admin'].includes(staff.role);
+  const canEdit = true;
 
   const [editMode, setEditModeState] = useState<boolean>(() => {
     try {

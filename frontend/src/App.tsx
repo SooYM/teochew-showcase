@@ -18,6 +18,7 @@ import { GuidedTour, type TourStep } from './components/GuidedTour';
 import { RagChatWidget } from './components/RagChatWidget';
 import { screenReader, syncAgentAccessibilityManifest } from './utils/screenReaderAgent';
 import { subscribeLiveSync } from './utils/liveSync';
+import { ShowcaseHomePage } from './pages/ShowcaseHomePage';
 import { PublicEventsPage } from './pages/PublicEventsPage';
 import { PublicBoothsPage } from './pages/PublicBoothsPage';
 import { PublicGalleryPage } from './pages/PublicGalleryPage';
@@ -445,11 +446,19 @@ function AppShell() {
           <PublicBoothsPage onNavigate={navigate} />
         ) : path.startsWith('/gallery') ? (
           <PublicGalleryPage onNavigate={navigate} onOpenGuide={() => setTourOpen(true)} />
+        ) : path.startsWith('/events') ? (
+          bootstrap ? (
+            <PublicEventsPage bootstrap={bootstrap} onNavigate={navigate} />
+          ) : (
+            <div className="flex items-center justify-center py-20">
+              <RedHeadBoatLoader label={t('正在加载大会活动日程...', 'Loading convention programme...')} />
+            </div>
+          )
         ) : bootstrap ? (
-          <PublicEventsPage bootstrap={bootstrap} onNavigate={navigate} />
+          <ShowcaseHomePage bootstrap={bootstrap} onNavigate={navigate} />
         ) : (
           <div className="flex items-center justify-center py-20">
-            <RedHeadBoatLoader label={t('正在加载大会活动日程...', 'Loading convention programme...')} />
+            <RedHeadBoatLoader label={t('正在加载大会首页...', 'Loading convention portal...')} />
           </div>
         )}
       </div>
