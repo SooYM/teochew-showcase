@@ -1,26 +1,22 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import path from 'path';
+import tailwindcss from '@tailwindcss/vite';
+import path from 'node:path';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
+  base: '/',
   build: {
     outDir: path.resolve(__dirname, '../public'),
     emptyOutDir: false,
+    assetsDir: 'assets',
     rollupOptions: {
-      input: path.resolve(__dirname, 'index.html'),
-      output: {
-        entryFileNames: 'assets/app-[hash].js',
-        chunkFileNames: 'assets/chunk-[hash].js',
-        assetFileNames: 'assets/app-[hash][extname]',
-      },
+      input: path.resolve(__dirname, 'app.html'),
     },
   },
   server: {
     proxy: {
-      '/api': 'http://127.0.0.1:3360',
-      '/models': 'http://127.0.0.1:3360',
-      '/images': 'http://127.0.0.1:3360',
+      '/api': 'http://127.0.0.1:3240',
     },
   },
 });

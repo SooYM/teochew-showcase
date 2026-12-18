@@ -1,151 +1,102 @@
-import type {
-  AdminUser,
-  Booth,
-  BoothCategory,
-  BoothZone,
-  EventDay,
-  EventItem,
-  EventMetaMap,
-  EventVenue,
-  FaceCluster,
-  GalleryPhoto,
-} from '../types';
+import { emitLiveSync, inferSyncScopeFromUrl } from '../utils/liveSync';
 
 let csrfToken = '';
 
-async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const headers = new Headers(init?.headers || {});
-  if (csrfToken && init?.method && init.method !== 'GET') {
-    headers.set('X-CSRF-Token', csrfToken);
+export function setCsrfToken(token: string): void {
+  if (token) csrfToken = token;
+}
+
+export function getCsrfToken(): string {
+  return csrfToken;
+}
+
+export class ApiError extends Error {
+  status: number;
+  errors: Record<string, string>;
+
+  constructor(message: string, status: number, errors: Record<string, string> = {}) {
+    super(message);
+    this.status = status;
+    this.errors = errors;
   }
+}
+
+export async function apiGet<T>(url: string): Promise<T> {
   const res = await fetch(url, {
     credentials: 'same-origin',
-    ...init,
-    headers,
+    headers: { Accept: 'application/json' },
   });
-  const data = await res.json().catch(() => ({ ok: false, error: 'Invalid server response' }));
-  if (!res.ok || data.ok === false) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+  const data = await res.json().catch(() => ({}));
+  if (data && typeof data.csrf_token === 'string') {
+    setCsrfToken(data.csrf_token);
   }
-  if (typeof data.csrf_token === 'string') {
-    csrfToken = data.csrf_token;
+  if (!res.ok || data?.ok === false) {
+    throw new ApiError(data?.message || `请求失败 (${res.status})`, res.status, data?.errors || {});
+  }
+  if (!url.includes('/chat/') && !url.includes('/voice/') && !url.includes('/translate')) {
+    emitLiveSync(inferSyncScopeFromUrl(url));
   }
   return data as T;
 }
 
-export const api = {
-  getCsrfToken: () => csrfToken,
+export async function apiPostJson<T>(url: string, body: unknown, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE' = 'POST'): Promise<T> {
+  const res = await fetch(url, {
+    method,
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-CSRF-Token': csrfToken,
+    },
+    body: method === 'DELETE' ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (data && typeof data.csrf_token === 'string') {
+    setCsrfToken(data.csrf_token);
+  }
+  if (!res.ok || data?.ok === false) {
+    throw new ApiError(data?.message || `请求失败 (${res.status})`, res.status, data?.errors || {});
+  }
+  if (!url.includes('/chat/') && !url.includes('/voice/') && !url.includes('/translate')) {
+    emitLiveSync(inferSyncScopeFromUrl(url));
+  }
+  return data as T;
+}
 
-  getSession: () =>
-    requestJson<{ ok: true; csrf_token: string; admin: AdminUser | null }>('/api/session'),
+export async function apiDelete<T>(url: string): Promise<T> {
+  return apiPostJson<T>(url, null, 'DELETE');
+}
 
-  adminLogin: (email: string, password: string) =>
-    requestJson<{ ok: true; admin: AdminUser; csrf_token: string }>('/api/admin/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    }),
-
-  adminLogout: () =>
-    requestJson<{ ok: true; csrf_token: string }>('/api/admin/logout', { method: 'POST' }),
-
-  // Module 1: Booths
-  getBooths: (params?: { category?: string; zone?: string; q?: string }) => {
-    const qs = new URLSearchParams();
-    if (params?.category) qs.set('category', params.category);
-    if (params?.zone) qs.set('zone', params.zone);
-    if (params?.q) qs.set('q', params.q);
-    const suffix = qs.toString() ? `?${qs.toString()}` : '';
-    return requestJson<{
-      ok: true;
-      categories: BoothCategory[];
-      zones: BoothZone[];
-      booths: Booth[];
-    }>(`/api/booths${suffix}`);
-  },
-
-  createBooth: (payload: Record<string, unknown>) =>
-    requestJson<{ ok: true; id: number; booth: Booth }>('/api/booths', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    }),
-
-  deleteBooth: (id: number) =>
-    requestJson<{ ok: true }>(`/api/booths/${id}`, { method: 'DELETE' }),
-
-  // Module 2: Events
-  getEvents: (day?: string) => {
-    const suffix = day ? `?day=${encodeURIComponent(day)}` : '';
-    return requestJson<{
-      ok: true;
-      meta: EventMetaMap;
-      days: EventDay[];
-      venues: EventVenue[];
-      events: EventItem[];
-    }>(`/api/events${suffix}`);
-  },
-
-  createEvent: (payload: Record<string, unknown>) =>
-    requestJson<{ ok: true; id: number }>('/api/events', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    }),
-
-  deleteEvent: (id: number) =>
-    requestJson<{ ok: true }>(`/api/events/${id}`, { method: 'DELETE' }),
-
-  // Module 3: Photo Gallery & Facial Clustering
-  getGallery: (params?: { sort?: string; cluster_id?: number }) => {
-    const qs = new URLSearchParams();
-    if (params?.sort) qs.set('sort', params.sort);
-    if (params?.cluster_id) qs.set('cluster_id', String(params.cluster_id));
-    const suffix = qs.toString() ? `?${qs.toString()}` : '';
-    return requestJson<{
-      ok: true;
-      clusters: FaceCluster[];
-      photos: GalleryPhoto[];
-    }>(`/api/gallery/photos${suffix}`);
-  },
-
-  uploadPhoto: (formData: FormData) =>
-    requestJson<{ ok: true; photo_id: number; face_count: number; clusters: FaceCluster[] }>(
-      '/api/gallery/photos',
-      { method: 'POST', body: formData }
-    ),
-
-  searchByFace: (descriptor: number[]) =>
-    requestJson<{ ok: true; matched_count: number; photos: GalleryPhoto[] }>(
-      '/api/gallery/search-by-face',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ descriptor }),
-      }
-    ),
-
-  renameCluster: (clusterId: number, label: string) =>
-    requestJson<{ ok: true; clusters: FaceCluster[] }>(`/api/gallery/clusters/${clusterId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ label }),
-    }),
-
-  deletePhoto: (photoId: number) =>
-    requestJson<{ ok: true }>(`/api/gallery/photos/${photoId}`, { method: 'DELETE' }),
-
-  // AI RAG Chatbot
-  askChat: (question: string, lang: 'zh' | 'en', session_id: string) =>
-    requestJson<{ ok: true; answer: string; sources: string[]; blocked: boolean }>('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, lang, session_id }),
-    }),
-
-  getChatHistory: (session_id: string) =>
-    requestJson<{
-      ok: true;
-      messages: Array<{ id: number; question: string; answer: string; sources: string[]; created_at: string }>;
-    }>(`/api/chat/history?session_id=${encodeURIComponent(session_id)}`),
-};
+export async function apiPostMultipart<T>(
+  url: string,
+  payload: unknown,
+  files: File | File[] | null
+): Promise<T> {
+  const fd = new FormData();
+  fd.append('payload', JSON.stringify(payload));
+  if (Array.isArray(files)) {
+    for (const f of files) {
+      fd.append('receipts[]', f);
+    }
+  } else if (files) {
+    fd.append('receipt', files);
+  }
+  const res = await fetch(url, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      Accept: 'application/json',
+      'X-CSRF-Token': csrfToken,
+    },
+    body: fd,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (data && typeof data.csrf_token === 'string') {
+    setCsrfToken(data.csrf_token);
+  }
+  if (!res.ok || data?.ok === false) {
+    throw new ApiError(data?.message || `提交失败 (${res.status})`, res.status, data?.errors || {});
+  }
+  emitLiveSync(inferSyncScopeFromUrl(url));
+  return data as T;
+}

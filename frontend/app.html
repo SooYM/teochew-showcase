@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>2027年 马潮联全国代表大会 · 官方报名与活动门户</title>
+    <meta
+      name="description"
+      content="2027年 马潮联会第88届、马潮联青第53届、马潮联妇第27届全国代表大会官方公开报名与活动门户（吉隆坡双威度假酒店，2027年8月15日–17日）"
+    />
+    <meta name="author" content="Quest International University (QIU)" />
+    <link rel="icon" type="image/png" href="/images/logos/selkl.png" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('teochew_theme') || 'system';
+          var isDark =
+            mode === 'dark' ||
+            (mode === 'system' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+          document.documentElement.classList.toggle('dark', isDark);
+
+          var scale = localStorage.getItem('teochew_text_scale');
+          if (scale !== 'standard' && scale !== 'large' && scale !== 'xlarge') {
+            scale = 'standard';
+          }
+          document.documentElement.setAttribute('data-text-scale', scale);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

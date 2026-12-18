@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace TeochewShowcase\Repositories;
+namespace Teochew\Repositories;
 
 use PDO;
 

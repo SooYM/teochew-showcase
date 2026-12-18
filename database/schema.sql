@@ -1,182 +1,147 @@
--- Teochew Showcase (3-Module Webapp) 3NF Schema (MySQL / MariaDB 10.4+ InnoDB utf8mb4)
+-- 2027 马潮联全国代表大会 Registration System Schema (MySQL / MariaDB 10.4+ InnoDB utf8mb4)
 
 CREATE TABLE IF NOT EXISTS admin_users (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(190) NOT NULL UNIQUE,
     display_name VARCHAR(120) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
-    role ENUM('superadmin', 'admin') NOT NULL DEFAULT 'admin',
+    role ENUM('superadmin', 'admin', 'attendance_officer', 'viewer') NOT NULL DEFAULT 'admin',
     is_active TINYINT(1) NOT NULL DEFAULT 1,
+    onboarding_completed_at DATETIME NULL,
     last_login_at DATETIME NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_admin_active (role, is_active)
+    INDEX idx_admin_role_active (role, is_active)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Module 1: Virtual Exhibition & Showcasing Booth (3NF)
-CREATE TABLE IF NOT EXISTS booth_categories (
+CREATE TABLE IF NOT EXISTS affiliates (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    code VARCHAR(40) NOT NULL UNIQUE,
-    name_zh VARCHAR(120) NOT NULL,
-    name_en VARCHAR(120) NOT NULL,
-    sort_order INT UNSIGNED NOT NULL DEFAULT 0,
-    is_active TINYINT(1) NOT NULL DEFAULT 1,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_bcat_active_sort (is_active, sort_order)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS booth_zones (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    code VARCHAR(40) NOT NULL UNIQUE,
-    name_zh VARCHAR(140) NOT NULL,
-    name_en VARCHAR(140) NOT NULL,
-    floor_label VARCHAR(64) NOT NULL DEFAULT '',
-    sort_order INT UNSIGNED NOT NULL DEFAULT 0,
-    is_active TINYINT(1) NOT NULL DEFAULT 1,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_bzone_active_sort (is_active, sort_order)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS booths (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    booth_code VARCHAR(24) NOT NULL UNIQUE,
-    category_id INT UNSIGNED NOT NULL,
-    zone_id INT UNSIGNED NOT NULL,
+    code VARCHAR(32) NOT NULL UNIQUE,
     name_zh VARCHAR(180) NOT NULL,
-    name_en VARCHAR(180) NOT NULL,
-    description_zh TEXT NOT NULL,
-    description_en TEXT NOT NULL,
-    highlights_zh VARCHAR(255) NOT NULL DEFAULT '',
-    highlights_en VARCHAR(255) NOT NULL DEFAULT '',
-    exhibitor_org VARCHAR(180) NOT NULL DEFAULT '',
-    contact_info VARCHAR(180) NOT NULL DEFAULT '',
-    video_url VARCHAR(500) NULL,
-    cover_stored_name VARCHAR(140) NULL,
-    is_featured TINYINT(1) NOT NULL DEFAULT 0,
+    name_en VARCHAR(180) NULL,
+    region VARCHAR(64) NULL,
+    default_email VARCHAR(190) NULL,
+    invite_token CHAR(32) NOT NULL UNIQUE,
     is_active TINYINT(1) NOT NULL DEFAULT 1,
-    sort_order INT UNSIGNED NOT NULL DEFAULT 0,
+    sort_order INT NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_booth_category FOREIGN KEY (category_id) REFERENCES booth_categories(id) ON DELETE RESTRICT,
-    CONSTRAINT fk_booth_zone FOREIGN KEY (zone_id) REFERENCES booth_zones(id) ON DELETE RESTRICT,
-    INDEX idx_booths_active_sort (is_active, sort_order),
-    INDEX idx_booths_cat_zone (category_id, zone_id)
+    INDEX idx_affiliates_active_sort (is_active, sort_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Module 2: Event Introduction & Information (3NF)
-CREATE TABLE IF NOT EXISTS event_days (
+CREATE TABLE IF NOT EXISTS app_settings (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    day_code VARCHAR(24) NOT NULL UNIQUE,
-    event_date DATE NOT NULL,
-    label_zh VARCHAR(120) NOT NULL,
-    label_en VARCHAR(120) NOT NULL,
-    sort_order INT UNSIGNED NOT NULL DEFAULT 0,
-    INDEX idx_eday_sort (sort_order)
+    setting_key VARCHAR(80) NOT NULL UNIQUE,
+    setting_value TEXT NOT NULL,
+    updated_by INT UNSIGNED NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_settings_admin FOREIGN KEY (updated_by) REFERENCES admin_users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS event_venues (
+CREATE TABLE IF NOT EXISTS convention_registrations (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    venue_code VARCHAR(40) NOT NULL UNIQUE,
-    name_zh VARCHAR(160) NOT NULL,
-    name_en VARCHAR(160) NOT NULL,
-    level_label VARCHAR(64) NOT NULL DEFAULT '',
-    address_zh VARCHAR(255) NOT NULL DEFAULT '',
-    address_en VARCHAR(255) NOT NULL DEFAULT '',
-    sort_order INT UNSIGNED NOT NULL DEFAULT 0,
-    INDEX idx_evenue_sort (sort_order)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS events (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    event_code VARCHAR(32) NOT NULL UNIQUE,
-    day_id INT UNSIGNED NOT NULL,
-    venue_id INT UNSIGNED NOT NULL,
-    title_zh VARCHAR(200) NOT NULL,
-    title_en VARCHAR(200) NOT NULL,
-    summary_zh TEXT NOT NULL,
-    summary_en TEXT NOT NULL,
-    start_time VARCHAR(32) NOT NULL,
-    end_time VARCHAR(32) NOT NULL DEFAULT '',
-    category_tag VARCHAR(48) NOT NULL DEFAULT 'plenary',
-    is_featured TINYINT(1) NOT NULL DEFAULT 0,
-    is_active TINYINT(1) NOT NULL DEFAULT 1,
-    sort_order INT UNSIGNED NOT NULL DEFAULT 0,
+    reference_no VARCHAR(32) NOT NULL UNIQUE,
+    edit_token CHAR(32) NOT NULL UNIQUE,
+    member_id INT UNSIGNED NULL,
+    affiliate_id INT UNSIGNED NULL,
+    affiliate_name VARCHAR(180) NOT NULL,
+    contact_name_zh VARCHAR(100) NOT NULL,
+    contact_name_en VARCHAR(150) NOT NULL,
+    contact_phone VARCHAR(40) NOT NULL,
+    contact_email VARCHAR(190) NOT NULL,
+    count_central_committee INT UNSIGNED NOT NULL DEFAULT 0,
+    count_youth_committee INT UNSIGNED NOT NULL DEFAULT 0,
+    count_women_committee INT UNSIGNED NOT NULL DEFAULT 0,
+    count_observers INT UNSIGNED NOT NULL DEFAULT 0,
+    count_total_delegates INT UNSIGNED NOT NULL DEFAULT 0,
+    registration_fee_rm DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    hotel_a1_nights INT UNSIGNED NOT NULL DEFAULT 0,
+    hotel_a2_nights INT UNSIGNED NOT NULL DEFAULT 0,
+    hotel_b1_nights INT UNSIGNED NOT NULL DEFAULT 0,
+    hotel_b2_nights INT UNSIGNED NOT NULL DEFAULT 0,
+    hotel_fee_rm DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    grand_total_rm DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    receipt_original_name VARCHAR(255) NULL,
+    receipt_stored_name VARCHAR(120) NULL,
+    receipt_mime VARCHAR(80) NULL,
+    receipt_size INT UNSIGNED NULL,
+    remarks TEXT NULL,
+    status ENUM('submitted', 'verified', 'pending_payment', 'cancelled') NOT NULL DEFAULT 'submitted',
+    admin_notes TEXT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_event_day FOREIGN KEY (day_id) REFERENCES event_days(id) ON DELETE RESTRICT,
-    CONSTRAINT fk_event_venue FOREIGN KEY (venue_id) REFERENCES event_venues(id) ON DELETE RESTRICT,
-    INDEX idx_events_active_day_sort (is_active, day_id, sort_order)
+    CONSTRAINT fk_reg_affiliate FOREIGN KEY (affiliate_id) REFERENCES affiliates(id) ON DELETE SET NULL,
+    INDEX idx_reg_member (member_id),
+    INDEX idx_reg_status_created (status, created_at),
+    INDEX idx_reg_affiliate_name (affiliate_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS event_info_meta (
+CREATE TABLE IF NOT EXISTS convention_delegates (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    meta_key VARCHAR(64) NOT NULL UNIQUE,
-    value_zh TEXT NOT NULL,
-    value_en TEXT NOT NULL,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- Module 3: Photo Gallery with Capture/Upload & Facial Sorting/Clustering (3NF)
-CREATE TABLE IF NOT EXISTS face_clusters (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    cluster_code VARCHAR(32) NOT NULL UNIQUE,
-    label VARCHAR(120) NULL,
-    centroid_json LONGTEXT NOT NULL,
-    vector_dim SMALLINT UNSIGNED NOT NULL DEFAULT 128,
-    face_count INT UNSIGNED NOT NULL DEFAULT 0,
+    registration_id INT UNSIGNED NOT NULL,
+    sort_order INT UNSIGNED NOT NULL DEFAULT 1,
+    name_zh VARCHAR(100) NOT NULL,
+    name_en VARCHAR(150) NOT NULL,
+    gender ENUM('Male', 'Female') NOT NULL,
+    id_type ENUM('ic', 'passport') NOT NULL DEFAULT 'ic',
+    ic_number VARCHAR(40) NOT NULL,
+    normalized_ic VARCHAR(40) NOT NULL DEFAULT '',
+    phone VARCHAR(40) NOT NULL,
+    affiliate_position VARCHAR(120) NOT NULL DEFAULT '',
+    convention_position VARCHAR(100) NOT NULL,
+    accommodation_type VARCHAR(60) NOT NULL,
+    hotel_package VARCHAR(120) NULL,
+    checkin_date DATE NULL,
+    checkout_date DATE NULL,
+    nights INT UNSIGNED NOT NULL DEFAULT 0,
+    arrival_flight VARCHAR(80) NULL,
+    arrival_date VARCHAR(32) NULL,
+    arrival_time VARCHAR(32) NULL,
+    departure_flight VARCHAR(80) NULL,
+    departure_date VARCHAR(32) NULL,
+    departure_time VARCHAR(32) NULL,
+    activities_json LONGTEXT NOT NULL,
+    meals_json LONGTEXT NOT NULL,
+    face_descriptor_json LONGTEXT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_cluster_count (face_count, updated_at)
+    CONSTRAINT fk_delegate_reg FOREIGN KEY (registration_id) REFERENCES convention_registrations(id) ON DELETE CASCADE,
+    INDEX idx_delegate_reg_order (registration_id, sort_order),
+    INDEX idx_delegate_position (convention_position),
+    INDEX idx_delegate_ic (ic_number),
+    INDEX idx_delegate_norm_ic (normalized_ic)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS gallery_photos (
+CREATE TABLE IF NOT EXISTS event_rsvps (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    title VARCHAR(180) NOT NULL,
-    caption TEXT NULL,
-    uploader_name VARCHAR(120) NOT NULL DEFAULT 'Guest',
-    event_id INT UNSIGNED NULL,
-    booth_id INT UNSIGNED NULL,
-    stored_name VARCHAR(140) NOT NULL UNIQUE,
+    reference_no VARCHAR(32) NOT NULL UNIQUE,
+    event_code ENUM('banquet_a', 'banquet_b', 'forum_ai') NOT NULL,
+    name_zh VARCHAR(100) NOT NULL,
+    name_en VARCHAR(150) NOT NULL,
+    organization VARCHAR(180) NOT NULL,
+    title VARCHAR(120) NOT NULL,
+    phone VARCHAR(40) NOT NULL,
+    attending TINYINT(1) NOT NULL DEFAULT 1,
+    attendee_count INT UNSIGNED NOT NULL DEFAULT 1,
+    status ENUM('confirmed', 'cancelled') NOT NULL DEFAULT 'confirmed',
+    admin_notes TEXT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_rsvp_event_attending (event_code, attending),
+    INDEX idx_rsvp_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS registration_receipts (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    registration_id INT UNSIGNED NOT NULL,
     original_name VARCHAR(255) NOT NULL,
+    stored_name VARCHAR(120) NOT NULL,
     mime_type VARCHAR(80) NOT NULL,
     file_size INT UNSIGNED NOT NULL DEFAULT 0,
-    image_width INT UNSIGNED NOT NULL DEFAULT 0,
-    image_height INT UNSIGNED NOT NULL DEFAULT 0,
-    face_count INT UNSIGNED NOT NULL DEFAULT 0,
-    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    ocr_amount_rm DECIMAL(10,2) NULL,
+    ocr_raw_text TEXT NULL,
+    uploaded_by_member_id INT UNSIGNED NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_photo_event FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE SET NULL,
-    CONSTRAINT fk_photo_booth FOREIGN KEY (booth_id) REFERENCES booths(id) ON DELETE SET NULL,
-    INDEX idx_photos_active_created (is_active, created_at),
-    INDEX idx_photos_faces (is_active, face_count)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS gallery_photo_faces (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    photo_id INT UNSIGNED NOT NULL,
-    cluster_id INT UNSIGNED NULL,
-    box_x DECIMAL(8,4) NOT NULL,
-    box_y DECIMAL(8,4) NOT NULL,
-    box_w DECIMAL(8,4) NOT NULL,
-    box_h DECIMAL(8,4) NOT NULL,
-    confidence DECIMAL(5,4) NOT NULL DEFAULT 0.9000,
-    vector_dim SMALLINT UNSIGNED NOT NULL DEFAULT 128,
-    descriptor_json LONGTEXT NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_face_photo FOREIGN KEY (photo_id) REFERENCES gallery_photos(id) ON DELETE CASCADE,
-    CONSTRAINT fk_face_cluster FOREIGN KEY (cluster_id) REFERENCES face_clusters(id) ON DELETE SET NULL,
-    INDEX idx_face_photo (photo_id),
-    INDEX idx_face_cluster (cluster_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS chat_messages (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    session_id VARCHAR(64) NOT NULL,
-    lang ENUM('zh', 'en') NOT NULL DEFAULT 'zh',
-    question TEXT NOT NULL,
-    answer TEXT NOT NULL,
-    sources_json TEXT NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_chat_session_created (session_id, created_at)
+    CONSTRAINT fk_receipt_reg FOREIGN KEY (registration_id) REFERENCES convention_registrations(id) ON DELETE CASCADE,
+    INDEX idx_receipt_reg_created (registration_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

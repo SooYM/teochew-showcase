@@ -1,53 +1,93 @@
 <?php
 declare(strict_types=1);
 
-namespace TeochewShowcase\Auth;
+namespace Teochew\Auth;
+
+use Teochew\Repositories\AdminUserRepository;
 
 final class SessionAuth
 {
-    private const SESSION_KEY = 'teochew_showcase_admin';
+    private const SESSION_USER_ID = '_teochew_admin_id';
 
-    public function __construct()
+    public function __construct(private readonly AdminUserRepository $adminRepo)
     {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_set_cookie_params([
-                'lifetime' => 0,
-                'path' => '/',
-                'httponly' => true,
-                'samesite' => 'Lax',
+    }
+
+    public function startSession(): void
+    {
+        if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+            session_start([
+                'cookie_httponly' => true,
+                'cookie_samesite' => 'Lax',
+                'use_strict_mode' => true,
             ]);
-            session_start();
         }
     }
 
-    /** @param array{id:int,email:string,display_name:string,role:string} $admin */
-    public function login(array $admin): void
+    /** @return array<string, mixed>|null */
+    public function attemptLogin(string $email, string $password): ?array
     {
+        $this->startSession();
+        $user = $this->adminRepo->findByEmail(strtolower(trim($email)));
+        if ($user === null || (int)$user['is_active'] !== 1) {
+            return null;
+        }
+        if (!password_verify($password, (string)$user['password_hash'])) {
+            return null;
+        }
         session_regenerate_id(true);
-        $_SESSION[self::SESSION_KEY] = [
-            'id' => (int)$admin['id'],
-            'email' => (string)$admin['email'],
-            'display_name' => (string)$admin['display_name'],
-            'role' => (string)$admin['role'],
-        ];
+        $_SESSION[self::SESSION_USER_ID] = (int)$user['id'];
+        $this->adminRepo->touchLastLogin((int)$user['id']);
+        return $this->sanitizeUser($user);
+    }
+
+    /** @return array<string, mixed>|null */
+    public function loginById(int $adminId): ?array
+    {
+        $this->startSession();
+        $user = $this->adminRepo->findById($adminId);
+        if ($user === null || (int)$user['is_active'] !== 1) {
+            return null;
+        }
+        session_regenerate_id(true);
+        $_SESSION[self::SESSION_USER_ID] = (int)$user['id'];
+        $this->adminRepo->touchLastLogin((int)$user['id']);
+        return $this->sanitizeUser($user);
+    }
+
+    /** @return array<string, mixed>|null */
+    public function currentUser(): ?array
+    {
+        $this->startSession();
+        $id = $_SESSION[self::SESSION_USER_ID] ?? null;
+        if (!is_int($id) && !is_numeric($id)) {
+            return null;
+        }
+        $user = $this->adminRepo->findById((int)$id);
+        if ($user === null || (int)$user['is_active'] !== 1) {
+            return null;
+        }
+        return $this->sanitizeUser($user);
     }
 
     public function logout(): void
     {
-        unset($_SESSION[self::SESSION_KEY]);
+        $this->startSession();
+        unset($_SESSION[self::SESSION_USER_ID]);
         session_regenerate_id(true);
     }
 
-    /** @return array{id:int,email:string,display_name:string,role:string}|null */
-    public function user(): ?array
+    /** @param array<string, mixed> $user
+     *  @return array<string, mixed> */
+    private function sanitizeUser(array $user): array
     {
-        $u = $_SESSION[self::SESSION_KEY] ?? null;
-        return is_array($u) && isset($u['id']) ? $u : null;
-    }
-
-    public function isAdmin(): bool
-    {
-        $u = $this->user();
-        return $u !== null && in_array($u['role'], ['admin', 'superadmin'], true);
+        return [
+            'id' => (int)$user['id'],
+            'email' => (string)$user['email'],
+            'display_name' => (string)$user['display_name'],
+            'role' => (string)$user['role'],
+            'onboarding_completed' => $user['onboarding_completed_at'] !== null,
+            'last_login_at' => $user['last_login_at'],
+        ];
     }
 }
