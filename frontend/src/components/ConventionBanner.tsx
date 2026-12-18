@@ -305,20 +305,6 @@ export function ConventionBanner({
           <p className="mt-1.5 max-w-2xl text-sm" style={{ color: 'var(--text-muted)' }}>
             {modeSubtitle}
           </p>
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-            <div className="tc-deadline-pill inline-flex items-center gap-2 px-4 py-1.5 text-xs font-extrabold sm:text-sm">
-              <Clock className="h-4 w-4 shrink-0" />
-              <span>{t(`请于 ${deadline} 之前完成报名`, `Registration deadline: ${deadline}`)}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => scrollTo('#register-section')}
-              className="no-print tc-btn tc-btn-primary tc-btn-sm"
-            >
-              <span>{t('直达下方报名', 'Jump to Registration')}</span>
-              <ArrowDown className="h-3.5 w-3.5" />
-            </button>
-          </div>
         </div>
       </div>
       <EntityDetailRagModal target={activeEvent} onClose={() => setActiveEvent(null)} />
