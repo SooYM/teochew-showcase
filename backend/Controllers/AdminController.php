@@ -262,6 +262,60 @@ final class AdminController
         Response::json(['ok' => true, 'key' => $key, 'value' => $value, 'settings' => $all]);
     }
 
+    public function getShowcaseAiConfig(): never
+    {
+        $all = $this->settingsRepo->all();
+        $provider = strtolower(trim((string)($all['llm_provider'] ?? 'local')));
+        if (!in_array($provider, ['local', 'gemini', 'openai'], true)) {
+            $provider = 'local';
+        }
+        $key = trim((string)($all['llm_api_key'] ?? ''));
+        $masked = $key !== '' ? str_repeat('*', max(4, min(12, strlen($key) - 4))) . substr($key, -4) : '';
+        Response::json([
+            'ok' => true,
+            'llm_provider' => $provider,
+            'llm_model' => trim((string)($all['llm_model'] ?? '')),
+            'has_api_key' => $key !== '',
+            'masked_key' => $masked,
+        ]);
+    }
+
+    public function saveShowcaseAiConfig(Request $request): never
+    {
+        $this->requireCsrf($request);
+        $provider = strtolower(trim((string)$request->input('llm_provider', 'local')));
+        if (!in_array($provider, ['local', 'gemini', 'openai'], true)) {
+            Response::error('不支持的 AI 提供商（仅支持 local / gemini / openai）', 422);
+        }
+        $model = mb_substr(trim((string)$request->input('llm_model', '')), 0, 120);
+        $apiKey = trim((string)$request->input('llm_api_key', ''));
+        $clearKey = (bool)$request->input('clear_api_key', false);
+
+        $updates = [
+            'llm_provider' => $provider,
+            'llm_model' => $model,
+        ];
+        if ($clearKey) {
+            $updates['llm_api_key'] = '';
+        } elseif ($apiKey !== '') {
+            $updates['llm_api_key'] = mb_substr($apiKey, 0, 300);
+        }
+
+        $user = $this->auth->currentUser();
+        $this->settingsRepo->saveMany($updates, $user !== null ? (int)$user['id'] : null);
+
+        $all = $this->settingsRepo->all();
+        $savedKey = trim((string)($all['llm_api_key'] ?? ''));
+        $masked = $savedKey !== '' ? str_repeat('*', max(4, min(12, strlen($savedKey) - 4))) . substr($savedKey, -4) : '';
+        Response::json([
+            'ok' => true,
+            'llm_provider' => $provider,
+            'llm_model' => $model,
+            'has_api_key' => $savedKey !== '',
+            'masked_key' => $masked,
+        ]);
+    }
+
     public function createAdminUser(Request $request): never
     {
         $this->requireAdmin(true);

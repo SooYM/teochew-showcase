@@ -367,6 +367,12 @@ try {
     if ($method === 'POST' && $path === '/api/admin/site-copy') {
         $adminCtrl->saveSiteCopy($request);
     }
+    if ($method === 'GET' && $path === '/api/showcase/ai-config') {
+        $adminCtrl->getShowcaseAiConfig();
+    }
+    if ($method === 'POST' && $path === '/api/showcase/ai-config') {
+        $adminCtrl->saveShowcaseAiConfig($request);
+    }
     if ($method === 'GET' && $path === '/api/admin/settings') {
         $adminCtrl->getSettings();
     }

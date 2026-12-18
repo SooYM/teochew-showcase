@@ -4,6 +4,7 @@ import {
   FileText,
   HelpCircle,
   Images,
+  KeyRound,
   LogIn,
   LogOut,
   Menu,
@@ -25,6 +26,7 @@ import { useAccessibility, type TextScale } from '../context/AccessibilityContex
 import { apiPostJson } from '../services/api';
 import { LiquidTabs } from './LiquidTabs';
 import { LiquidThemeSwitch } from './LiquidThemeSwitch';
+import { AiApiKeyModal } from './AiApiKeyModal';
 import {
   createVoiceRecognizer,
   executeVoiceCommand,
@@ -54,6 +56,7 @@ export function AppHeader({ currentPath, onNavigate, onOpenGuide }: AppHeaderPro
     '';
   const { textScale, setTextScale, cycleTextScale } = useAccessibility();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [apiKeyModalOpen, setApiKeyModalOpen] = useState(false);
   const [tapReadMode, setTapReadMode] = useState(false);
   const [showNumbers, setShowNumbers] = useState(true);
   const [autoListen, setAutoListen] = useState(true);
@@ -405,7 +408,18 @@ export function AppHeader({ currentPath, onNavigate, onOpenGuide }: AppHeaderPro
             </button>
           )}
 
-          {/* Right Order: Help/Guide -> Theme -> User Profile -> Sign in / Sign out */}
+          {/* Right Order: API Key -> Help/Guide -> Theme */}
+          <button
+            type="button"
+            onClick={() => setApiKeyModalOpen(true)}
+            className="tc-btn tc-btn-secondary tc-btn-sm min-h-[44px] !px-2.5 2xl:!px-3"
+            title={t('配置 AI 助手 API Key', 'Configure AI API Key')}
+            aria-label={t('API Key 设置', 'API Key Settings')}
+          >
+            <KeyRound className="h-4 w-4 shrink-0" />
+            <span className="hidden leading-none 2xl:inline">API Key</span>
+          </button>
+
           <button
             type="button"
             onClick={onOpenGuide}
@@ -512,6 +526,17 @@ export function AppHeader({ currentPath, onNavigate, onOpenGuide }: AppHeaderPro
             >
               <Images className="h-4 w-4" />
               {t('精彩图库', 'Gallery')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setApiKeyModalOpen(true);
+              }}
+              className="tc-btn tc-btn-secondary tc-btn-sm min-h-[44px]"
+            >
+              <KeyRound className="h-4 w-4" />
+              API Key
             </button>
             <button
               type="button"
@@ -717,6 +742,7 @@ export function AppHeader({ currentPath, onNavigate, onOpenGuide }: AppHeaderPro
           </div>
         </div>
       )}
+      <AiApiKeyModal open={apiKeyModalOpen} onClose={() => setApiKeyModalOpen(false)} />
     </header>
   );
 }
