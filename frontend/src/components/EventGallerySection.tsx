@@ -308,9 +308,11 @@ export function EventGallerySection({ onNavigate, onOpenGuide }: EventGallerySec
   useEffect(() => () => stopGalleryCamera(), [stopGalleryCamera]);
 
   const loadEventPhotos = useCallback(
-    async (mineOnly: boolean) => {
-      setGalleryLoading(true);
-      setGalleryMsg(null);
+    async (mineOnly: boolean, silent = false) => {
+      if (!silent) {
+        setGalleryLoading(true);
+        setGalleryMsg(null);
+      }
       try {
         const shouldAutoSortByEnrolled =
           !mineOnly && member !== null && faceEnrolled && !userClearedAutoSortRef.current && !selfiePreviewUrl;
@@ -339,22 +341,26 @@ export function EventGallerySection({ onNavigate, onOpenGuide }: EventGallerySec
           setAutoEnrolledSortActive(false);
         }
       } catch (err) {
-        setEventPhotos([]);
-        setGalleryMsg({
-          ok: false,
-          text: err instanceof Error ? err.message : t('加载大会图库失败', 'Failed to load event photos'),
-        });
+        if (!silent) {
+          setEventPhotos([]);
+          setGalleryMsg({
+            ok: false,
+            text: err instanceof Error ? err.message : t('加载大会图库失败', 'Failed to load event photos'),
+          });
+        }
       } finally {
-        setGalleryLoading(false);
+        if (!silent) {
+          setGalleryLoading(false);
+        }
       }
     },
     [faceEnrolled, member, selfiePreviewUrl, t]
   );
 
   useEffect(() => {
-    void loadEventPhotos(galleryView === 'mine');
+    void loadEventPhotos(galleryView === 'mine', false);
     return subscribeLiveSync(['gallery', 'all'], () => {
-      void loadEventPhotos(galleryView === 'mine');
+      void loadEventPhotos(galleryView === 'mine', true);
     }, 10000);
   }, [galleryView, loadEventPhotos]);
 
