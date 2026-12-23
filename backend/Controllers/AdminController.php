@@ -593,9 +593,20 @@ final class AdminController
         Response::json(['ok' => true, 'activities' => $this->catalogRepo->listActivities(true)]);
     }
 
+    private function syncConventionDatesFromActivities(?int $actorId = null): void
+    {
+        $range = $this->catalogRepo->computeConventionDateRange();
+        if ($range !== null) {
+            $this->settingsRepo->saveMany([
+                'convention_dates' => $range['zh'],
+                'convention_dates_en' => $range['en'],
+            ], $actorId);
+        }
+    }
+
     public function createActivity(Request $request): never
     {
-        $this->requireAdmin();
+        $admin = $this->auth->currentUser();
         $this->requireCsrf($request);
         $body = $request->body();
         try {
@@ -603,12 +614,13 @@ final class AdminController
         } catch (\InvalidArgumentException $e) {
             Response::error($e->getMessage(), 422);
         }
+        $this->syncConventionDatesFromActivities($admin !== null ? (int)$admin['id'] : null);
         Response::json(['ok' => true, 'code' => $code, 'activities' => $this->catalogRepo->listActivities(true)], 201);
     }
 
     public function updateActivity(string $code, Request $request): never
     {
-        $this->requireAdmin();
+        $admin = $this->auth->currentUser();
         $this->requireCsrf($request);
         $body = $request->body();
         try {
@@ -616,14 +628,16 @@ final class AdminController
         } catch (\InvalidArgumentException $e) {
             Response::error($e->getMessage(), 422);
         }
+        $this->syncConventionDatesFromActivities($admin !== null ? (int)$admin['id'] : null);
         Response::json(['ok' => true, 'activities' => $this->catalogRepo->listActivities(true)]);
     }
 
     public function deleteActivity(string $code, Request $request): never
     {
-        $this->requireAdmin();
+        $admin = $this->auth->currentUser();
         $this->requireCsrf($request);
         $this->catalogRepo->deleteActivity($code);
+        $this->syncConventionDatesFromActivities($admin !== null ? (int)$admin['id'] : null);
         Response::json(['ok' => true, 'activities' => $this->catalogRepo->listActivities(true)]);
     }
 

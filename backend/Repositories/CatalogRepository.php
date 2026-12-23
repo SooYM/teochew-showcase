@@ -163,6 +163,52 @@ final class CatalogRepository extends BaseRepository
         $stmt->execute([':code' => trim($code)]);
     }
 
+    /**
+     * Derives the overall convention date range (min..max) from all active convention_activities.
+     *
+     * @return array{zh: string, en: string}|null
+     */
+    public function computeConventionDateRange(int $defaultYear = 2027): ?array
+    {
+        $rows = $this->listActivities(true);
+        $dates = [];
+        foreach ($rows as $row) {
+            $label = (string)($row['label_zh'] ?? '');
+            if (preg_match('/(?:(\d{4})年)?(\d{1,2})月(\d{1,2})日/u', $label, $m)) {
+                $y = !empty($m[1]) ? (int)$m[1] : $defaultYear;
+                $mo = (int)$m[2];
+                $d = (int)$m[3];
+                if ($mo >= 1 && $mo <= 12 && $d >= 1 && $d <= 31) {
+                    $key = sprintf('%04d-%02d-%02d', $y, $mo, $d);
+                    $dates[$key] = ['y' => $y, 'm' => $mo, 'd' => $d];
+                }
+            }
+        }
+        if ($dates === []) {
+            return null;
+        }
+        ksort($dates);
+        $first = reset($dates);
+        $last = end($dates);
+        $monthsEn = [1 => 'JAN', 2 => 'FEB', 3 => 'MAR', 4 => 'APR', 5 => 'MAY', 6 => 'JUN', 7 => 'JUL', 8 => 'AUG', 9 => 'SEP', 10 => 'OCT', 11 => 'NOV', 12 => 'DEC'];
+
+        if ($first === $last) {
+            $zh = sprintf('%d年%d月%d日', $first['y'], $first['m'], $first['d']);
+            $en = sprintf('%d %s %d', $first['d'], $monthsEn[$first['m']], $first['y']);
+        } elseif ($first['y'] === $last['y'] && $first['m'] === $last['m']) {
+            $zh = sprintf('%d年%d月%d日至%d月%d日', $first['y'], $first['m'], $first['d'], $last['m'], $last['d']);
+            $en = sprintf('%d–%d %s %d', $first['d'], $last['d'], $monthsEn[$first['m']], $first['y']);
+        } elseif ($first['y'] === $last['y']) {
+            $zh = sprintf('%d年%d月%d日至%d月%d日', $first['y'], $first['m'], $first['d'], $last['m'], $last['d']);
+            $en = sprintf('%d %s – %d %s %d', $first['d'], $monthsEn[$first['m']], $last['d'], $monthsEn[$last['m']], $first['y']);
+        } else {
+            $zh = sprintf('%d年%d月%d日至%d年%d月%d日', $first['y'], $first['m'], $first['d'], $last['y'], $last['m'], $last['d']);
+            $en = sprintf('%d %s %d – %d %s %d', $first['d'], $monthsEn[$first['m']], $first['y'], $last['d'], $monthsEn[$last['m']], $last['y']);
+        }
+
+        return ['zh' => $zh, 'en' => $en];
+    }
+
     /** @return list<array<string, mixed>> */
     public function listMealCategories(bool $activeOnly = true): array
     {

@@ -40,6 +40,39 @@ final class PublicController
     public function bootstrap(): never
     {
         $allSettings = $this->settingsRepo->all();
+        // Auto-sync displayed convention_dates from active schedule activities so newly added dates appear immediately
+        $activities = RegistrationCatalog::activities();
+        $parsedDates = [];
+        foreach ($activities as $act) {
+            $label = (string)($act['label'] ?? $act['label_zh'] ?? '');
+            if (preg_match('/(?:(\d{4})年)?(\d{1,2})月(\d{1,2})日/u', $label, $m)) {
+                $y = !empty($m[1]) ? (int)$m[1] : 2027;
+                $mo = (int)$m[2];
+                $d = (int)$m[3];
+                if ($mo >= 1 && $mo <= 12 && $d >= 1 && $d <= 31) {
+                    $parsedDates[sprintf('%04d-%02d-%02d', $y, $mo, $d)] = ['y' => $y, 'm' => $mo, 'd' => $d];
+                }
+            }
+        }
+        if ($parsedDates !== []) {
+            ksort($parsedDates);
+            $first = reset($parsedDates);
+            $last = end($parsedDates);
+            $monthsEn = [1 => 'JAN', 2 => 'FEB', 3 => 'MAR', 4 => 'APR', 5 => 'MAY', 6 => 'JUN', 7 => 'JUL', 8 => 'AUG', 9 => 'SEP', 10 => 'OCT', 11 => 'NOV', 12 => 'DEC'];
+            if ($first === $last) {
+                $allSettings['convention_dates'] = sprintf('%d年%d月%d日', $first['y'], $first['m'], $first['d']);
+                $allSettings['convention_dates_en'] = sprintf('%d %s %d', $first['d'], $monthsEn[$first['m']], $first['y']);
+            } elseif ($first['y'] === $last['y'] && $first['m'] === $last['m']) {
+                $allSettings['convention_dates'] = sprintf('%d年%d月%d日至%d月%d日', $first['y'], $first['m'], $first['d'], $last['m'], $last['d']);
+                $allSettings['convention_dates_en'] = sprintf('%d–%d %s %d', $first['d'], $last['d'], $monthsEn[$first['m']], $first['y']);
+            } elseif ($first['y'] === $last['y']) {
+                $allSettings['convention_dates'] = sprintf('%d年%d月%d日至%d月%d日', $first['y'], $first['m'], $first['d'], $last['m'], $last['d']);
+                $allSettings['convention_dates_en'] = sprintf('%d %s – %d %s %d', $first['d'], $monthsEn[$first['m']], $last['d'], $monthsEn[$last['m']], $first['y']);
+            } else {
+                $allSettings['convention_dates'] = sprintf('%d年%d月%d日至%d年%d月%d日', $first['y'], $first['m'], $first['d'], $last['y'], $last['m'], $last['d']);
+                $allSettings['convention_dates_en'] = sprintf('%d %s %d – %d %s %d', $first['d'], $monthsEn[$first['m']], $first['y'], $last['d'], $monthsEn[$last['m']], $last['y']);
+            }
+        }
         // Never leak private API keys / OAuth secrets to public bootstrap
         unset(
             $allSettings['llm_api_key'],

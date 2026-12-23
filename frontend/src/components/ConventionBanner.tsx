@@ -124,7 +124,7 @@ export function ConventionBanner({
             borderBottom: '2px solid #C5A15A',
           }}
         >
-          2027 全国代表大会 · 潮聚雪隆 · 同心致远 · 15–17 AUG 2027 · SUNWAY RESORT HOTEL
+          2027 全国代表大会 · 潮聚雪隆 · 同心致远 · {settings.convention_dates_en || '15–17 AUG 2027'} · SUNWAY RESORT HOTEL
         </div>
         {/* Subtle Animated Ambient Orbs */}
         <div
